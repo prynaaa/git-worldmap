@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# git-worldmap local artifacts
+.cache/
+out/
+tmp-demo/
+

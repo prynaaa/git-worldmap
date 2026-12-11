@@ -1,0 +1,73 @@
+name: git-worldmap
+description: Render a rolling GitHub contribution window on a dotted world map as pure SVG.
+branding:
+  icon: globe
+  color: purple
+
+inputs:
+  login:
+    description: GitHub account whose contributions to draw.
+    default: ${{ github.repository_owner }}
+  token:
+    description: >-
+      GitHub token used to read the contribution calendar. Pass a personal
+      token via GH_STATS_TOKEN to include private contributions.
+    default: ${{ github.token }}
+  cols:
+    description: Number of world-map columns.
+    default: "60"
+  rows:
+    description: Number of world-map rows.
+    default: "30"
+  days_per_cell:
+    description: Days represented by each land cell.
+    default: "1"
+  theme:
+    description: Theme to render, one of dark, light, or both.
+    default: dark
+  output-dir:
+    description: Folder, relative to the workspace, that receives the SVG files.
+    default: worldmap
+  animate:
+    description: Set to 'true' to add the CSS-only west-to-east reveal animation.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: ${{ github.action_path }}/pyproject.toml
+
+    - name: Install git-worldmap
+      shell: bash
+      run: |
+        python -m pip install --disable-pip-version-check "${{ github.action_path }}"
+
+    - name: Render world map
+      shell: bash
+      env:
+        GH_STATS_TOKEN: ${{ inputs.token }}
+        WORLD_MAP_LOGIN: ${{ inputs.login }}
+        WORLD_MAP_COLS: ${{ inputs.cols }}
+        WORLD_MAP_ROWS: ${{ inputs.rows }}
+        WORLD_MAP_DAYS_PER_CELL: ${{ inputs.days_per_cell }}
+        WORLD_MAP_THEME: ${{ inputs.theme }}
+        WORLD_MAP_OUTPUT_DIR: ${{ inputs.output-dir }}
+        WORLD_MAP_ANIMATE: ${{ inputs.animate }}
+      run: |
+        animate_flag=""
+        if [ "${WORLD_MAP_ANIMATE,,}" = "true" ]; then
+          animate_flag="--animate"
+        fi
+        git-worldmap render \
+          --user "$WORLD_MAP_LOGIN" \
+          --out "$WORLD_MAP_OUTPUT_DIR" \
+          --cols "$WORLD_MAP_COLS" \
+          --rows "$WORLD_MAP_ROWS" \
+          --days-per-cell "$WORLD_MAP_DAYS_PER_CELL" \
+          --theme "$WORLD_MAP_THEME" \
+          $animate_flag
