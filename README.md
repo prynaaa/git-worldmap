@@ -42,7 +42,7 @@ In your profile repository, open **Settings → Actions → General → Workflow
 
 ### 2. Add the workflow
 
-Create `.github/workflows/worldmap.yml` in the same repository:
+Create `.github/workflows/worldmap.yml` in the repository whose README should show the map (usually your `<my-github-username>/<my-github-username>` profile repository):
 
 ```yaml
 name: Update Worldmap
@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: YOUR_USERNAME/git-worldmap@v1
+      - uses: <my-github-username>/git-worldmap@<tag>
         with:
           theme: both # dark | light | both
           # token: ${{ secrets.GH_STATS_TOKEN }} # optional, includes private contributions
@@ -83,20 +83,24 @@ jobs:
 
 Run it once from **Actions → Update Worldmap → Run workflow**. The action collects the rolling window, renders both themes, and commits `worldmap/*` only when a file changed.
 
+> **Fill in the placeholders.** Replace `<my-github-username>` with the GitHub account that owns the published action, and `<tag>` with the release tag you want to pin (for example `v1`). If you publish the action under your own account, that is simply your username; if the workflow lives in the same repository as the action source, use `uses: ./` instead of the repository reference, as `.github/workflows/worldmap.yml` in this project does.
+
 ### 3. Embed it in your profile README
 
 ```html
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)"
-            srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/main/worldmap/worldmap-dark.svg">
+            srcset="https://raw.githubusercontent.com/<my-github-username>/<my-github-username>/main/worldmap/worldmap-dark.svg">
     <source media="(prefers-color-scheme: light)"
-            srcset="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/main/worldmap/worldmap-light.svg">
-    <img src="https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_USERNAME/main/worldmap/worldmap-dark.svg"
+            srcset="https://raw.githubusercontent.com/<my-github-username>/<my-github-username>/main/worldmap/worldmap-light.svg">
+    <img src="https://raw.githubusercontent.com/<my-github-username>/<my-github-username>/main/worldmap/worldmap-dark.svg"
          width="571" alt="My rolling contribution world map">
   </picture>
 </p>
 ```
+
+Replace `<my-github-username>` with your account name (it appears twice: owner and repository) and change `main` if your default branch is named differently.
 
 ## Tuning the Window
 
@@ -156,11 +160,13 @@ GitHub only includes private contributions when the request is authenticated as 
 To include private activity, create a personal access token for your account and add it to the repository as a secret named `GH_STATS_TOKEN`. Then pass it explicitly:
 
 ```yaml
-- uses: YOUR_USERNAME/git-worldmap@v1
+- uses: <my-github-username>/git-worldmap@<tag>
   with:
     theme: both
     token: ${{ secrets.GH_STATS_TOKEN }}
 ```
+
+Replace `<my-github-username>` and `<tag>` with your own values; use `uses: ./` when the workflow runs in the action's own repository.
 
 The action forwards that value as `GH_STATS_TOKEN`, which the collector checks before `GITHUB_TOKEN`/`GH_TOKEN`. Never commit the token.
 

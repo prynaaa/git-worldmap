@@ -35,17 +35,25 @@ inputs:
 runs:
   using: composite
   steps:
+    # No pip cache here on purpose. actions/setup-python's cache needs a
+    # dependency file path, and ${{ github.action_path }} ends in "/." when the
+    # action is used via "uses: ./", which makes the cache pattern invalid.
     - name: Set up Python 3.12
       uses: actions/setup-python@v5
       with:
         python-version: "3.12"
-        cache: pip
-        cache-dependency-path: ${{ github.action_path }}/pyproject.toml
 
     - name: Install git-worldmap
       shell: bash
+      env:
+        ACTION_PATH_INPUT: ${{ github.action_path }}
       run: |
-        python -m pip install --disable-pip-version-check "${{ github.action_path }}"
+        # GITHUB_ACTION_PATH (or github.action_path) can be a relative or
+        # "/."-suffixed path for local actions; normalise it to a real absolute
+        # directory before handing it to pip.
+        action_dir="$(cd "${GITHUB_ACTION_PATH:-$ACTION_PATH_INPUT}" && pwd)"
+        echo "Installing git-worldmap from $action_dir"
+        python -m pip install --disable-pip-version-check --upgrade "$action_dir"
 
     - name: Render world map
       shell: bash
