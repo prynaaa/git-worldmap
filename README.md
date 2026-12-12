@@ -1,6 +1,6 @@
 # git-worldmap
 
-A **rolling contribution window** drawn on a dotted world map. Every land cell is one day of your GitHub history; the newest day sits on the eastern edge and the map scrolls west as new days arrive. Output is pure SVG — no canvas or browser rendering.
+A **rolling contribution window** drawn on a dotted world map. Every land cell is one day of your GitHub history. The newest day sits on the eastern edge, and the whole map scrolls west as new days arrive. Output is pure SVG, with no canvas or browser rendering.
 
 <p align="center">
   <picture>
@@ -10,46 +10,28 @@ A **rolling contribution window** drawn on a dotted world map. Every land cell i
   </picture>
 </p>
 
-*Preview uses `git-worldmap demo`. The scheduled workflow replaces these files with your live data.*
+*Preview uses demo data. The workflow replaces it with your real contributions.*
 
-## How It Works
+---
 
-1. **Every land cell is a day.** Ocean cells are never drawn. Land cells are ordered **column-major**: west to east, and top to bottom within each column.
-2. **The easternmost cell is today.** If the grid has `N` land cells and `days_per_cell = 1`, the map shows the last `N` days. The cell before today is yesterday, and the westernmost cell is the oldest day in the window.
-3. **The map scrolls right to left.** Each day the action runs, every day moves exactly one cell west, the oldest day falls off the western edge, and today's contributions appear at the eastern edge.
-4. **Window length.** `window days = land cells × days_per_cell`. With the default 60×30 grid there are **547 land cells**, so the default window is **547 days**. Set `days_per_cell: 2` to show roughly 1,094 days in the same grid.
-5. **Brightness is relative.** Zero contributions use dim land `#2a272b`. Non-zero counts are split into four levels at the 25th/50th/75th percentiles of the *current window*: `#3d3a3e`, `#8a8588`, `#c9c5c7`, `#ffffff`.
-6. **Missing history stays dim.** If your account is newer than the window, the earliest cells are left as dim land rather than invented data.
-7. **Today means UTC.** Contribution days and the rolling window are calculated in UTC, not the machine's local timezone.
+## Setup (2 minutes, copy and paste)
 
-The collector chunks requests into **365-day pieces** because GitHub limits `contributionsCollection` to one year, then merges the daily counts.
+You need a profile repository, which is a public repo named exactly like your username (`YOUR-USERNAME/YOUR-USERNAME`). If you don't have one yet, create it on GitHub and tick "Add a README".
 
-```mermaid
-flowchart LR
-  GH[GitHub GraphQL API] --> C[collect.py<br/>365-day chunks]
-  C --> W[window.py<br/>land cells + rolling days]
-  M[(assets/land-mask-60x30.npy)] --> W
-  W --> L[levels.py<br/>quartile levels]
-  L --> R[render_svg.py<br/>pure SVG strings]
-  R --> O[worldmap-dark.svg<br/>worldmap-light.svg]
-```
+### 1. Allow the workflow to save the map
 
-## Quick Start (3 Steps)
-
-### 1. Enable workflow write permissions
-
-In your profile repository, open **Settings → Actions → General → Workflow permissions** and select **Read and write permissions**. The workflow commits the generated `worldmap/` SVGs back to the repository.
+In your profile repo go to **Settings → Actions → General → Workflow permissions**, choose **Read and write permissions**, and click **Save**.
 
 ### 2. Add the workflow
 
-Create `.github/workflows/worldmap.yml` in the repository whose README should show the map (usually your `<my-github-username>/<my-github-username>` profile repository):
+Create the file `.github/workflows/worldmap.yml` in your profile repo and paste this in **exactly as it is**. There is nothing to edit; it automatically uses the account that owns the repo.
 
 ```yaml
 name: Update Worldmap
 
 on:
   schedule:
-    - cron: "10 0 * * *" # Daily, shortly after 00:00 UTC
+    - cron: "10 0 * * *" # every day, shortly after 00:00 UTC
   workflow_dispatch:
   push:
     branches: [main]
@@ -63,11 +45,10 @@ jobs:
   worldmap:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: <my-github-username>/git-worldmap@<tag>
+      - uses: actions/checkout@v5
+      - uses: prynaaa/git-worldmap@main
         with:
           theme: both # dark | light | both
-          # token: ${{ secrets.GH_STATS_TOKEN }} # optional, includes private contributions
       - name: Commit worldmap
         run: |
           git config user.name "github-actions[bot]"
@@ -81,63 +62,120 @@ jobs:
           fi
 ```
 
-Run it once from **Actions → Update Worldmap → Run workflow**. The action collects the rolling window, renders both themes, and commits `worldmap/*` only when a file changed.
+### 3. Run it once
 
-> **Fill in the placeholders.** Replace `<my-github-username>` with the GitHub account that owns the published action, and `<tag>` with the release tag you want to pin (for example `v1`). If you publish the action under your own account, that is simply your username; if the workflow lives in the same repository as the action source, use `uses: ./` instead of the repository reference, as `.github/workflows/worldmap.yml` in this project does.
+Go to **Actions → Update Worldmap → Run workflow**. After about a minute a `worldmap/` folder with `worldmap-dark.svg` and `worldmap-light.svg` appears in your repo. From then on it updates by itself every day.
 
-### 3. Embed it in your profile README
+### 4. Show it on your profile
+
+Paste this into your profile `README.md` and replace **`YOUR-USERNAME`** with your GitHub username. It appears **six times** (twice in each of the three links), so use find-and-replace.
 
 ```html
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)"
-            srcset="https://raw.githubusercontent.com/<my-github-username>/<my-github-username>/main/worldmap/worldmap-dark.svg">
+            srcset="https://raw.githubusercontent.com/YOUR-USERNAME/YOUR-USERNAME/main/worldmap/worldmap-dark.svg">
     <source media="(prefers-color-scheme: light)"
-            srcset="https://raw.githubusercontent.com/<my-github-username>/<my-github-username>/main/worldmap/worldmap-light.svg">
-    <img src="https://raw.githubusercontent.com/<my-github-username>/<my-github-username>/main/worldmap/worldmap-dark.svg"
+            srcset="https://raw.githubusercontent.com/YOUR-USERNAME/YOUR-USERNAME/main/worldmap/worldmap-light.svg">
+    <img src="https://raw.githubusercontent.com/YOUR-USERNAME/YOUR-USERNAME/main/worldmap/worldmap-dark.svg"
          width="571" alt="My rolling contribution world map">
   </picture>
 </p>
 ```
 
-Replace `<my-github-username>` with your account name (it appears twice: owner and repository) and change `main` if your default branch is named differently.
+That's it. If the image looks broken, make sure step 3 finished successfully and that your default branch is called `main`. GitHub caches images for a few minutes, so a fresh update can take a moment to show up.
 
-## Tuning the Window
+---
 
-The CLI prints the land-cell count and the resulting window length on every run, so you can tune `cols`, `rows`, and `days_per_cell` before committing:
+## Include private contributions (optional)
+
+The default token only sees **public** contributions. To count private ones too:
+
+1. On GitHub open **Settings → Developer settings → Personal access tokens** and create a token for your account with the `read:user` scope.
+2. In your profile repo go to **Settings → Secrets and variables → Actions**, click **New repository secret**, name it `GH_STATS_TOKEN`, and paste the token.
+3. In your profile settings, make sure **"Include private contributions on my profile"** is enabled.
+4. In the workflow, add the `token` line under `with:`:
+
+```yaml
+      - uses: prynaaa/git-worldmap@main
+        with:
+          theme: both
+          token: ${{ secrets.GH_STATS_TOKEN }}
+```
+
+Never commit the token itself.
+
+---
+
+## Options
+
+Set these under `with:` in the workflow. All of them are optional.
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `login` | repo owner | GitHub account whose contributions to draw. |
+| `token` | `${{ github.token }}` | Token for the GitHub API (see private contributions above). |
+| `theme` | `dark` | `dark`, `light`, or `both`. |
+| `cols` | `60` | Map columns. |
+| `rows` | `30` | Map rows. |
+| `days_per_cell` | `1` | Days represented by each land cell. |
+| `output-dir` | `worldmap` | Folder that receives the SVG files. |
+| `animate` | `"false"` | `"true"` adds a CSS-only west-to-east reveal (no JavaScript, disabled for users who prefer reduced motion). |
+
+Output files are always named `worldmap-dark.svg` and `worldmap-light.svg`.
+
+Example with a few options:
+
+```yaml
+      - uses: prynaaa/git-worldmap@main
+        with:
+          theme: both
+          days_per_cell: 2
+          animate: "true"
+```
+
+---
+
+## How it works
+
+1. **Every land cell is a day.** Ocean cells are never drawn. Land cells are ordered column by column, west to east, and top to bottom within each column.
+2. **The easternmost cell is today.** The cell before it is yesterday, and the westernmost cell is the oldest day in the window.
+3. **The map scrolls right to left.** Each day the action runs, every day moves exactly one cell west, the oldest day falls off the western edge, and today appears on the eastern edge.
+4. **Brightness is relative.** Zero contributions use dim land. Non-zero days are split into four brightness levels at the 25th, 50th, and 75th percentiles of the current window.
+5. **Missing history stays dim.** If your account is newer than the window, the earliest cells stay dim rather than showing invented data.
+6. **"Today" means UTC.** The rolling window is calculated in UTC, not in your local timezone.
+
+GitHub limits one API query to a year of contributions, so the collector requests the history in 365-day pieces and merges them.
+
+```mermaid
+flowchart LR
+  GH[GitHub GraphQL API] --> C[collect.py<br/>365-day chunks]
+  C --> W[window.py<br/>land cells + rolling days]
+  M[(assets/land-mask-60x30.npy)] --> W
+  W --> L[levels.py<br/>quartile levels]
+  L --> R[render_svg.py<br/>pure SVG strings]
+  R --> O[worldmap-dark.svg<br/>worldmap-light.svg]
+```
+
+### Choosing how much history to show
+
+`window days = land cells x days_per_cell`. The CLI prints this on every run, for example:
 
 ```text
 Grid 60x30: 547 land cells -> 547 day window (1 day(s)/cell)
 ```
 
-Useful grid sizes (with the committed mask and `days_per_cell = 1`):
-
-| Grid | Land cells | Window |
+| Grid | Land cells | Window (1 day per cell) |
 | --- | --- | --- |
-| 30 × 15 | 136 | 136 days |
-| 40 × 20 | 246 | 246 days |
-| **60 × 30 (default)** | **547** | **547 days** |
-| 80 × 40 | 974 | 974 days |
-| 120 × 60 | 2,188 | 2,188 days |
+| 30 x 15 | 136 | 136 days |
+| 40 x 20 | 246 | 246 days |
+| **60 x 30 (default)** | **547** | **547 days** |
+| 80 x 40 | 974 | 974 days |
+| 120 x 60 | 2,188 | 2,188 days |
 
-`window days = land cells × days_per_cell`. The mask is always resampled from the committed 60×30 asset; no geodata is downloaded at runtime.
+For roughly one year, pick a grid with about 365 land cells (between 40 x 20 and 60 x 30). For longer history, raise `days_per_cell`. The land mask is always resampled from the committed 60x30 asset, and no geodata is downloaded at runtime.
 
-## Action Inputs
-
-| Input | Default | Description |
-| --- | --- | --- |
-| `login` | `${{ github.repository_owner }}` | GitHub account whose contributions to draw. |
-| `token` | `${{ github.token }}` | Token used for the GraphQL API. See [private contributions](#private-contributions). |
-| `cols` | `60` | Map columns. |
-| `rows` | `30` | Map rows. |
-| `days_per_cell` | `1` | Days represented by each land cell. |
-| `theme` | `dark` | `dark`, `light`, or `both`. |
-| `output-dir` | `worldmap` | Folder that receives `worldmap-dark.svg` and/or `worldmap-light.svg`. |
-| `animate` | `"false"` | Set to `"true"` for a CSS-only west-to-east reveal. |
-
-Output files are always theme-suffixed: `worldmap-dark.svg` and `worldmap-light.svg`.
-
-## Themes
+### Themes
 
 | Level | Dark theme | Light theme |
 | --- | --- | --- |
@@ -147,89 +185,72 @@ Output files are always theme-suffixed: `worldmap-dark.svg` and `worldmap-light.
 | 3 | `#c9c5c7` | `#3d3a3e` |
 | 4 | `#ffffff` | `#121012` |
 
-The dark theme is the requested `#121012` background with a dim-to-white ramp. The light theme uses a white background and mirrors the ramp so busier days stay high-contrast instead of disappearing into the background.
+The dark theme uses a `#121012` background with a dim-to-white ramp. The light theme uses a white background and mirrors the ramp so busy days stay high-contrast.
 
-### Animation
+---
 
-`animate: "true"` (or `--animate`) adds a small CSS-only wipe from west to east. It contains no JavaScript and is disabled automatically for users who prefer reduced motion.
+## Troubleshooting
 
-## Private Contributions
+| Problem | Fix |
+| --- | --- |
+| `Unable to resolve action ... repository not found` | The `uses:` line must be exactly `prynaaa/git-worldmap@main`, with no `<` `>` placeholders. |
+| `Can't find 'action.yml'` | You used `uses: ./`. That only works inside the action's own repo. Use `prynaaa/git-worldmap@main`. |
+| Workflow can't push (`403`) | Do step 1 (Read and write permissions) and keep `permissions: contents: write` in the workflow. |
+| Image is broken in the profile README | Run the workflow once (step 3), check that the `worldmap/` folder exists, and check that the username and branch in the URLs are correct. |
+| Numbers look lower than expected | Private contributions need the optional token setup above. |
 
-GitHub only includes private contributions when the request is authenticated as the account owner. The workflow's default `GITHUB_TOKEN` sees public contributions only.
+---
 
-To include private activity, create a personal access token for your account and add it to the repository as a secret named `GH_STATS_TOKEN`. Then pass it explicitly:
-
-```yaml
-- uses: <my-github-username>/git-worldmap@<tag>
-  with:
-    theme: both
-    token: ${{ secrets.GH_STATS_TOKEN }}
-```
-
-Replace `<my-github-username>` and `<tag>` with your own values; use `uses: ./` when the workflow runs in the action's own repository.
-
-The action forwards that value as `GH_STATS_TOKEN`, which the collector checks before `GITHUB_TOKEN`/`GH_TOKEN`. Never commit the token.
-
-## Local CLI
+## Run it locally
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 
 pip install -e ".[dev]"
 
-# Deterministic fake data, both themes
+# fake data, both themes
 git-worldmap demo --out out
 
-# Same layout as the action
-git-worldmap demo --out worldmap --theme both --cols 60 --rows 30 --days-per-cell 1
-
-# Live data; GH_STATS_TOKEN is optional but enables private contributions
+# live data (GH_STATS_TOKEN is optional but enables private contributions)
 export GH_STATS_TOKEN=ghp_...
-git-worldmap render --user octocat --out out --theme both
+git-worldmap render --user YOUR-USERNAME --out out --theme both
 
-# Reproduce a specific date (also useful for tests)
-git-worldmap render --user octocat --out out --today 2026-06-01
+# reproduce a specific date
+git-worldmap render --user YOUR-USERNAME --out out --today 2026-06-01
 ```
 
-`render` uses `requests` against `https://api.github.com/graphql`. If no token is set, it falls back to `gh api graphql` when the GitHub CLI is installed and authenticated.
+`render` calls the GitHub GraphQL API with `requests`. If no token is set, it falls back to `gh api graphql` when the GitHub CLI is installed and logged in.
 
-## Project Structure
+## Project structure
 
 ```text
 .
 ├── .github/workflows/
-│   ├── ci.yml                  # Ruff + pytest on push/PR
+│   ├── ci.yml                  # ruff + pytest on push/PR
 │   └── worldmap.yml            # daily/manual/push render + commit
 ├── assets/
 │   └── land-mask-60x30.npy     # committed Natural Earth 110m land mask
 ├── src/git_worldmap/
-│   ├── __init__.py
 │   ├── cli.py                  # render | demo
-│   ├── collect.py              # GraphQL collector with 365-day chunks
+│   ├── collect.py              # GraphQL collector, 365-day chunks
 │   ├── history.py              # contribution models and demo data
 │   ├── levels.py               # quartile leveling
-│   ├── mask.py                 # loads/resamples the committed land mask
+│   ├── mask.py                 # loads/resamples the land mask
 │   ├── render_svg.py           # pure SVG string renderer
 │   └── window.py               # ordered land cells + rolling window
-├── tests/                      # window shift, ordering, levels, chunking, SVG
+├── tests/
 ├── tools/build_mask.py         # one-time Natural Earth rasteriser
 ├── action.yml
-├── pyproject.toml
-└── README.md
+└── pyproject.toml
 ```
 
-### Rebuilding the land mask
-
-The committed mask was generated once from Natural Earth 110m land with Shapely + pyshp:
+To rebuild the land mask (needs network, only for maintainers):
 
 ```bash
 pip install shapely pyshp requests
 python tools/build_mask.py
 ```
-
-The raster covers **84°N to 58°S** in equirectangular space at 60×30 cells and contains **547 land cells**. `tools/build_mask.py` is the only place that fetches geodata; the action and renderer only read the committed `.npy` asset.
 
 ## Development
 
@@ -240,7 +261,11 @@ ruff format --check .
 pytest
 ```
 
-The test suite covers the committed mask lookup, column-major cell ordering, rolling-window placement, the day-to-day one-cell westward shift, quantile leveling, 365-day chunking and merging, and both SVG themes.
+The tests cover mask lookup, cell ordering, the one-cell westward shift per day, quantile leveling, 365-day chunking and merging, and both SVG themes.
+
+## Credits
+
+Land shapes come from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Built with AI assistance (Claude) and reviewed by the author.
 
 ## License
 
