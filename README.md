@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: prynaaa/git-worldmap@main
+      - uses: snoyun/git-worldmap@main
         with:
           theme: both # dark | light | both
       - name: Commit worldmap
@@ -97,7 +97,7 @@ The default token only sees **public** contributions. To count private ones too:
 4. In the workflow, add the `token` line under `with:`:
 
 ```yaml
-      - uses: prynaaa/git-worldmap@main
+      - uses: snoyun/git-worldmap@main
         with:
           theme: both
           token: ${{ secrets.GH_STATS_TOKEN }}
@@ -127,7 +127,7 @@ Output files are always named `worldmap-dark.svg` and `worldmap-light.svg`.
 Example with a few options:
 
 ```yaml
-      - uses: prynaaa/git-worldmap@main
+      - uses: snoyun/git-worldmap@main
         with:
           theme: both
           days_per_cell: 2
@@ -193,8 +193,8 @@ The dark theme uses a `#121012` background with a dim-to-white ramp. The light t
 
 | Problem | Fix |
 | --- | --- |
-| `Unable to resolve action ... repository not found` | The `uses:` line must be exactly `prynaaa/git-worldmap@main`, with no `<` `>` placeholders. |
-| `Can't find 'action.yml'` | You used `uses: ./`. That only works inside the action's own repo. Use `prynaaa/git-worldmap@main`. |
+| `Unable to resolve action ... repository not found` | The `uses:` line must be exactly `snoyun/git-worldmap@main`, with no `<` `>` placeholders. |
+| `Can't find 'action.yml'` | You used `uses: ./`. That only works inside the action's own repo. Use `snoyun/git-worldmap@main`. |
 | Workflow can't push (`403`) | Do step 1 (Read and write permissions) and keep `permissions: contents: write` in the workflow. |
 | Image is broken in the profile README | Run the workflow once (step 3), check that the `worldmap/` folder exists, and check that the username and branch in the URLs are correct. |
 | Numbers look lower than expected | Private contributions need the optional token setup above. |

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "git-worldmap"
-version = "0.2.0"
+version = "0.2.1"
 description = "Render a rolling GitHub contribution window on a dotted world map as pure SVG."
 readme = "README.md"
 requires-python = ">=3.12"
